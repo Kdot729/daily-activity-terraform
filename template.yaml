@@ -1,0 +1,206 @@
+
+AWSTemplateFormatVersion: "2010-09-09"
+
+Description: >
+  Cross-account Terraform deployment role.
+  Allows management account Terraform to manage S3,
+  Athena, and Glue resources in this account.
+
+Parameters:
+  AdministratorAccountId:
+    Type: String
+    Description: AWS account ID of the administrator account responsible for managing the organization and granting access
+
+  DataBucketName:
+    Type: String
+    Description: S3 data bucket name
+
+  AthenaResultsBucketName:
+    Type: String
+    Description: S3 Athena query results bucket name
+
+  AthenaWorkgroupName:
+    Type: String
+    Description: Athena workgroup name
+
+  GlueDatabaseName:
+    Type: String
+    Description: Glue database name
+
+  GlueTableName:
+    Type: String
+    Description: Glue table name
+
+  AdministratorRoleArn:
+    Type: String
+    Description: ARN of the IAM role assumed to perform administrative operations in the administrator account
+
+  TerraformDirectory:
+    Type: String
+    Description: IAM role path prefix used to construct the ARN of the role Terraform assumes in the target AWS account
+
+  AthenaDirectory:
+    Type: String
+    Description: IAM policy path prefix used to locate the customer-managed Athena policy in the target AWS account
+
+  AthenaManagedPolicyName:
+    Type: String
+    Description: Name of the IAM managed policy associated with granting access to Amazon Athena resources
+
+  OrganizationRoleName:
+    Type: String
+    Description: Name of the IAM role used to perform operations within the AWS Organization
+
+PolicyVersion: &PolicyVersion "2012-10-17"
+
+Resources:
+  OrganizationRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Ref OrganizationRoleName
+      Path: !Sub "/${TerraformDirectory}/"
+
+      Description: "Cross-account Terraform deployment role"
+
+      AssumeRolePolicyDocument:
+        Version: *PolicyVersion
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${AdministratorAccountId}:root"
+            Action:
+              - sts:AssumeRole
+            Condition:
+              ArnEquals:
+                aws:PrincipalArn: !Ref AdministratorRoleArn
+
+  OrganizationTerraformPolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: organization-terraform-services
+      Roles:
+        - !Ref OrganizationRole
+
+      PolicyDocument:
+        Version: *PolicyVersion
+        Statement:
+
+          - Sid: ManageBuckets
+            Effect: Allow
+            Action:
+              - s3:CreateBucket
+              - s3:DeleteBucket
+              - s3:ListBucket
+              - s3:GetBucketLocation
+              - s3:GetBucketPolicy
+              - s3:PutBucketPolicy
+              - s3:DeleteBucketPolicy
+              - s3:GetBucketPublicAccessBlock
+              - s3:PutBucketPublicAccessBlock
+              - s3:GetBucketOwnershipControls
+              - s3:PutBucketOwnershipControls
+              - s3:GetBucketTagging
+              - s3:PutBucketTagging
+              - s3:DeleteBucketTagging
+            Resource:
+              - !Sub "arn:${AWS::Partition}:s3:::${DataBucketName}"
+              - !Sub "arn:${AWS::Partition}:s3:::${AthenaResultsBucketName}"
+
+          - Sid: ManageObjects
+            Effect: Allow
+            Action:
+              - s3:PutObject
+              - s3:GetObject
+              - s3:DeleteObject
+            Resource:
+              - !Sub "arn:${AWS::Partition}:s3:::${DataBucketName}/*"
+              - !Sub "arn:${AWS::Partition}:s3:::${AthenaResultsBucketName}/*"
+
+          - Sid: ManageAthenaWorkgroup
+            Effect: Allow
+            Action:
+              - athena:CreateWorkGroup
+              - athena:GetWorkGroup
+              - athena:UpdateWorkGroup
+              - athena:DeleteWorkGroup
+            Resource:
+              - !Sub "arn:${AWS::Partition}:athena:${AWS::Region}:${AWS::AccountId}:workgroup/${AthenaWorkgroupName}"
+
+          - Sid: ManageGlueCatalog
+            Effect: Allow
+            Action:
+              - glue:CreateDatabase
+              - glue:GetDatabase
+              - glue:GetDatabases
+              - glue:UpdateDatabase
+              - glue:DeleteDatabase
+              - glue:CreateTable
+              - glue:GetTable
+              - glue:UpdateTable
+              - glue:DeleteTable
+              - glue:TagResource
+            Resource:
+              - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog"
+              - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/${GlueDatabaseName}"
+              - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/${GlueDatabaseName}/${GlueTableName}"
+
+          - Sid: DiscoverAthenaWorkgroups
+            Effect: Allow
+            Action:
+              - athena:ListWorkGroups
+            Resource: "*"
+
+  AthenaUserPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Ref AthenaManagedPolicyName
+      Path: !Sub "/${AthenaDirectory}/"
+
+      Description: "Allows users to query Athena and access associated S3 and Glue resources."
+      PolicyDocument:
+        Version: *PolicyVersion
+        Statement:
+
+          - Sid: AthenaQueryExecution
+            Effect: Allow
+            Action:
+              - athena:StartQueryExecution
+              - athena:StopQueryExecution
+              - athena:GetQueryExecution
+              - athena:GetQueryResults
+              - athena:GetWorkGroup
+            Resource:
+              - !Sub "arn:${AWS::Partition}:athena:${AWS::Region}:${AWS::AccountId}:workgroup/${AthenaWorkgroupName}"
+
+          - Sid: ReadGlueCatalog
+            Effect: Allow
+            Action:
+              - glue:GetDatabase
+              - glue:GetDatabases
+              - glue:GetTable
+              - glue:GetTables
+              - glue:GetPartition
+              - glue:GetPartitions
+            Resource:
+              - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog"
+              - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/${GlueDatabaseName}"
+              - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/${GlueDatabaseName}/*"
+
+          - Sid: ReadData
+            Effect: Allow
+            Action:
+              - s3:GetObject
+              - s3:ListBucket
+            Resource:
+              - !Sub "arn:${AWS::Partition}:s3:::${DataBucketName}"
+              - !Sub "arn:${AWS::Partition}:s3:::${DataBucketName}/*"
+
+          - Sid: ManageAthenaResults
+            Effect: Allow
+            Action:
+              - s3:GetObject
+              - s3:PutObject
+              - s3:ListBucket
+            Resource:
+              - !Sub "arn:${AWS::Partition}:s3:::${AthenaResultsBucketName}"
+              - !Sub "arn:${AWS::Partition}:s3:::${AthenaResultsBucketName}/*"
