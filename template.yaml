@@ -51,8 +51,6 @@ Parameters:
     Type: String
     Description: Name of the IAM role used to perform operations within the AWS Organization
 
-PolicyVersion: &PolicyVersion "2012-10-17"
-
 Resources:
   OrganizationRole:
     Type: AWS::IAM::Role
@@ -63,7 +61,7 @@ Resources:
       Description: "Cross-account Terraform deployment role"
 
       AssumeRolePolicyDocument:
-        Version: *PolicyVersion
+        Version: "2012-10-17"
         Statement:
           - Effect: Allow
             Principal:
@@ -82,7 +80,7 @@ Resources:
         - !Ref OrganizationRole
 
       PolicyDocument:
-        Version: *PolicyVersion
+        Version: "2012-10-17"
         Statement:
 
           - Sid: ManageBuckets
@@ -158,7 +156,7 @@ Resources:
 
       Description: "Allows users to query Athena and access associated S3 and Glue resources."
       PolicyDocument:
-        Version: *PolicyVersion
+        Version: "2012-10-17"
         Statement:
 
           - Sid: AthenaQueryExecution
