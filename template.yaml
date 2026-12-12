@@ -86,23 +86,12 @@ Resources:
           - Sid: ManageBuckets
             Effect: Allow
             Action:
-              - s3:CreateBucket
-              - s3:DeleteBucket
-              - s3:ListBucket
-              - s3:GetBucketLocation
-              - s3:GetBucketPolicy
-              - s3:PutBucketPolicy
-              - s3:DeleteBucketPolicy
-              - s3:GetBucketPublicAccessBlock
-              - s3:PutBucketPublicAccessBlock
-              - s3:GetBucketOwnershipControls
-              - s3:PutBucketOwnershipControls
-              - s3:GetBucketTagging
-              - s3:PutBucketTagging
-              - s3:DeleteBucketTagging
+              - s3:*
             Resource:
               - !Sub "arn:${AWS::Partition}:s3:::${DataBucketName}"
+              - !Sub "arn:${AWS::Partition}:s3:::${DataBucketName}/*"
               - !Sub "arn:${AWS::Partition}:s3:::${AthenaResultsBucketName}"
+              - !Sub "arn:${AWS::Partition}:s3:::${AthenaResultsBucketName}/*"
 
           - Sid: ManageObjects
             Effect: Allow
@@ -137,10 +126,12 @@ Resources:
               - glue:UpdateTable
               - glue:DeleteTable
               - glue:TagResource
+              - glue:GetTags
             Resource:
               - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog"
               - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/${GlueDatabaseName}"
-              - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/${GlueDatabaseName}/${GlueTableName}"
+              - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/${GlueDatabaseName}/*"
+              - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:userDefinedFunction/${GlueDatabaseName}/*"
 
           - Sid: DiscoverAthenaWorkgroups
             Effect: Allow
