@@ -50,7 +50,6 @@ resource "aws_s3_object" "daily_activity" {
 
   depends_on = [
     aws_s3_bucket_public_access_block.daily_activity,
-    local.target_account_dependency
   ]
 }
 

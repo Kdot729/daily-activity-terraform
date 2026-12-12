@@ -1,12 +1,11 @@
 locals {
-  stack_set_name   = "organization-role"
   data_bucket_name = "${var.project_name}-data"
 }
 
 resource "aws_cloudformation_stack_set" "organization_role" {
   provider = aws.administrator
 
-  name             = local.stack_set_name
+  name             = "organization-role"
   permission_model = "SERVICE_MANAGED"
 
   template_body = file(
@@ -37,7 +36,7 @@ resource "aws_cloudformation_stack_set" "organization_role" {
 resource "aws_cloudformation_stack_instances" "target" {
   provider = aws.administrator
 
-  stack_set_name = local.stack_set_name
+  stack_set_name = aws_cloudformation_stack_set.organization_role.name
 
   deployment_targets {
     organizational_unit_ids = [

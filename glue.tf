@@ -19,7 +19,7 @@ resource "aws_glue_catalog_table" "daily_activity" {
   }
 
   storage_descriptor {
-    location      = "s3://${local.data_bucket_name}"
+    location      = "s3://${aws_s3_bucket.daily_activity.bucket}"
     input_format  = "org.apache.hadoop.mapred.TextInputFormat"
     output_format = "org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat"
 
