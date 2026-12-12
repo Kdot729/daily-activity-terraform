@@ -16,4 +16,6 @@ resource "aws_athena_workgroup" "daily_activity" {
     aws_s3_bucket_public_access_block.athena_results,
     local.target_account_dependency
   ]
+
+  force_destroy = true
 }
