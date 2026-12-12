@@ -110,6 +110,9 @@ Resources:
               - athena:GetWorkGroup
               - athena:UpdateWorkGroup
               - athena:DeleteWorkGroup
+              - athena:TagResource
+              - athena:UntagResource
+              - athena:ListTagsForResource
             Resource:
               - !Sub "arn:${AWS::Partition}:athena:${AWS::Region}:${AWS::AccountId}:workgroup/${AthenaWorkgroupName}"
 
@@ -145,7 +148,8 @@ Resources:
       ManagedPolicyName: !Ref AthenaManagedPolicyName
       Path: !Sub "/${AthenaDirectory}/"
 
-      Description: "Allows users to query Athena and access associated S3 and Glue resources."
+      Description: "Allows users to query Athena and browse associated S3 and Glue resources."
+
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -156,10 +160,28 @@ Resources:
               - athena:StartQueryExecution
               - athena:StopQueryExecution
               - athena:GetQueryExecution
+              - athena:BatchGetQueryExecution
               - athena:GetQueryResults
               - athena:GetWorkGroup
             Resource:
               - !Sub "arn:${AWS::Partition}:athena:${AWS::Region}:${AWS::AccountId}:workgroup/${AthenaWorkgroupName}"
+
+          - Sid: ListAthenaQueryHistory
+            Effect: Allow
+            Action:
+              - athena:ListQueryExecutions
+            Resource: "*"
+
+          - Sid: AthenaConsoleDiscovery
+            Effect: Allow
+            Action:
+              - athena:ListWorkGroups
+              - athena:ListDataCatalogs
+              - athena:GetDataCatalog
+              - athena:ListDatabases
+              - athena:ListTableMetadata
+              - athena:ListEngineVersions
+            Resource: "*"
 
           - Sid: ReadGlueCatalog
             Effect: Allow
@@ -175,21 +197,30 @@ Resources:
               - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/${GlueDatabaseName}"
               - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/${GlueDatabaseName}/*"
 
-          - Sid: ReadData
+          - Sid: S3ConsoleDiscovery
             Effect: Allow
             Action:
-              - s3:GetObject
-              - s3:ListBucket
-            Resource:
-              - !Sub "arn:${AWS::Partition}:s3:::${DataBucketName}"
-              - !Sub "arn:${AWS::Partition}:s3:::${DataBucketName}/*"
+              - s3:ListAllMyBuckets
+              - s3express:ListAllMyDirectoryBuckets
+            Resource: "*"
 
-          - Sid: ManageAthenaResults
+          - Sid: BrowseBuckets
+            Effect: Allow
+            Action:
+              - s3:ListBucket
+              - s3:GetBucketLocation
+              - s3:ListBucketMultipartUploads
+            Resource:
+              - !Sub "arn:${AWS::Partition}:s3:::${AthenaResultsBucketName}"
+              - !Sub "arn:${AWS::Partition}:s3:::${DataBucketName}"
+
+          - Sid: ManageObjects
             Effect: Allow
             Action:
               - s3:GetObject
               - s3:PutObject
-              - s3:ListBucket
+              - s3:AbortMultipartUpload
+              - s3:ListMultipartUploadParts
             Resource:
-              - !Sub "arn:${AWS::Partition}:s3:::${AthenaResultsBucketName}"
               - !Sub "arn:${AWS::Partition}:s3:::${AthenaResultsBucketName}/*"
+              - !Sub "arn:${AWS::Partition}:s3:::${DataBucketName}/*"
