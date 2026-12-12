@@ -5,5 +5,5 @@ locals {
   target_account_dependency = [
     aws_cloudformation_stack_instances.target
   ]
-  athena_bucket_name = "${var.project_name}-queries"
+  athena_bucket_name = "${var.project_name}-queries-${var.target_account_id}"
 }

@@ -1,5 +1,5 @@
 locals {
-  data_bucket_name = "${var.project_name}-data"
+  data_bucket_name = "${var.project_name}-data-${var.target_account_id}"
 }
 
 resource "aws_cloudformation_stack_set" "organization_role" {
