@@ -36,7 +36,7 @@ resource "aws_glue_catalog_table" "daily_activity" {
 
     columns {
       name = "date"
-      type = "date"
+      type = "string"
     }
 
     columns {
