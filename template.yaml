@@ -60,6 +60,9 @@ Resources:
 
       Description: "Cross-account Terraform deployment role"
 
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AWSBillingReadOnlyAccess
+
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:

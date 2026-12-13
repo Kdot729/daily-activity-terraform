@@ -10,6 +10,15 @@ resource "aws_ssoadmin_permission_set" "athena_console" {
   session_duration = "PT1H"
 }
 
+resource "aws_ssoadmin_managed_policy_attachment" "athena_billing_readonly" {
+  provider = aws.administrator
+
+  instance_arn       = var.target_sso_instance_arn
+  permission_set_arn = local.athena_console_arn
+
+  managed_policy_arn = "arn:aws:iam::aws:policy/AWSBillingReadOnlyAccess"
+}
+
 resource "aws_ssoadmin_customer_managed_policy_attachment" "athena_user" {
   provider = aws.administrator
 
