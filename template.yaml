@@ -186,12 +186,23 @@ Resources:
           - Sid: ReadGlueCatalog
             Effect: Allow
             Action:
-              - glue:GetDatabase
+              - glue:GetCatalog
+              - glue:GetCatalogs
               - glue:GetDatabases
-              - glue:GetTable
+              - glue:GetDatabase
               - glue:GetTables
-              - glue:GetPartition
+              - glue:GetTable
               - glue:GetPartitions
+              - glue:BatchGetPartition
+              - glue:SearchTables
+              - glue:GetTableVersion
+              - glue:GetTableVersions
+              - glue:GetPartition
+              - glue:GetUserDefinedFunction
+              - glue:GetUserDefinedFunctions
+              - glue:ListCrawlers
+              - glue:ListJobs
+              - glue:GetTags
             Resource:
               - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog"
               - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/${GlueDatabaseName}"
