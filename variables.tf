@@ -13,8 +13,8 @@ variable "project_name" {
   type        = string
 }
 
-variable "csv_file_path" {
-  description = "Path to the CSV file containing the configuration or data to be processed, relative to the Terraform module directory."
+variable "parquet_file_path" {
+  description = "Path to the Parquet file containing the configuration or data to be processed, relative to the Terraform module directory."
   type        = string
 }
 

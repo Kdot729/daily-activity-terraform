@@ -1,6 +1,6 @@
 locals {
-  csv_path = abspath(
-    "${path.module}/${var.csv_file_path}"
+  parquet_path = abspath(
+    "${path.module}/${var.parquet_file_path}"
   )
   daily_activity_bucket_id = aws_s3_bucket.daily_activity.id
 }
@@ -40,13 +40,13 @@ resource "aws_s3_object" "daily_activity" {
   provider = aws.target
   bucket   = local.daily_activity_bucket_id
 
-  key = "${var.project_name}.csv"
+  key = "${var.project_name}.parquet"
 
-  source = local.csv_path
+  source = local.parquet_path
 
-  source_hash = filemd5(local.csv_path)
+  source_hash = filemd5(local.parquet_path)
 
-  content_type = "text/csv"
+  content_type = "application/vnd.apache.parquet"
 
   depends_on = [
     aws_s3_bucket_public_access_block.daily_activity,
