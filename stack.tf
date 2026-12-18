@@ -26,6 +26,7 @@ resource "aws_cloudformation_stack_set" "organization_role" {
     TerraformDirectory      = var.terraform_directory
     AthenaManagedPolicyName = var.athena_managed_policy_name
     OrganizationRoleName    = var.organization_role_name
+    AthenaExecutionRoleName = var.athena_execution_role_name
   }
 
   auto_deployment {

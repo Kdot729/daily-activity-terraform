@@ -51,6 +51,10 @@ Parameters:
     Type: String
     Description: Name of the IAM role used to perform operations within the AWS Organization
 
+  AthenaExecutionRoleName:
+    Type: String
+    Description: IAM role used as the Athena Data Catalog view definer
+
 Resources:
   OrganizationRole:
     Type: AWS::IAM::Role
@@ -219,6 +223,24 @@ Resources:
               StringEquals:
                 iam:AWSServiceName:
                   lakeformation.amazonaws.com
+
+  AthenaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Ref AthenaExecutionRoleName
+
+      Description: Definer role for Athena Data Catalog views
+
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - glue.amazonaws.com
+                - lakeformation.amazonaws.com
+            Action:
+              - sts:AssumeRole
 
   AthenaUserPolicy:
     Type: AWS::IAM::ManagedPolicy

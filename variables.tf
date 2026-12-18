@@ -67,3 +67,8 @@ variable "athena_console_permission_set_name" {
   description = "Name of the IAM Identity Center permission set for read-only Athena query access."
   type        = string
 }
+
+variable "athena_execution_role_name" {
+  description = "IAM role used as the Athena Data Catalog view definer."
+  type        = string
+}
