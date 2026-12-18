@@ -75,6 +75,24 @@ Resources:
               ArnEquals:
                 aws:PrincipalArn: !Ref AdministratorRoleArn
 
+      Policies:
+        - PolicyName: LakeFormationResourceSharing
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: LakeFormationResourceSharing
+                Effect: Allow
+                Action:
+                  - ram:CreateResourceShare
+                  - ram:UpdateResourceShare
+                  - ram:DeleteResourceShare
+                  - ram:AssociateResourceShare
+                  - ram:DisassociateResourceShare
+                  - ram:GetResourceShares
+                  - ram:GetResourceShareAssociations
+                  - ram:GetResourceShareInvitations
+                Resource: "*"
+
   OrganizationTerraformPolicy:
     Type: AWS::IAM::Policy
     Properties:
@@ -144,6 +162,63 @@ Resources:
             Action:
               - athena:ListWorkGroups
             Resource: "*"
+
+          - Sid: ManageLakeFormationPermissions
+            Effect: Allow
+            Action:
+              - lakeformation:RegisterResource
+              - lakeformation:DeregisterResource
+              - lakeformation:DescribeResource
+              - lakeformation:GrantPermissions
+              - lakeformation:BatchGrantPermissions
+              - lakeformation:RevokePermissions
+              - lakeformation:BatchRevokePermissions
+              - lakeformation:ListPermissions
+              - lakeformation:GetDataLakeSettings
+              - lakeformation:PutDataLakeSettings
+              - lakeformation:GetResourceLFTags
+              - lakeformation:ListLFTags
+              - lakeformation:GetLFTag
+            Resource: "*"
+          - Sid: ManageLakeFormationServiceLinkedRole
+            Effect: Allow
+            Action:
+              - iam:CreateServiceLinkedRole
+              - iam:DeleteServiceLinkedRole
+              - iam:GetRole
+              - iam:GetRolePolicy
+              - iam:ListRolePolicies
+              - iam:ListAttachedRolePolicies
+              - iam:ListInstanceProfilesForRole
+              - iam:PutRolePolicy
+              - iam:GetPolicy
+              - iam:GetPolicyVersion
+              - iam:ListPolicyVersions
+              - iam:AttachRolePolicy
+              - iam:DetachRolePolicy
+              - iam:DeleteRolePolicy
+              - iam:ListRoles
+              - iam:ListRoleTags
+              - iam:TagRole
+              - iam:UntagRole
+              - iam:UpdateAssumeRolePolicy
+
+            Resource: "*"
+          - Sid: ReadLakeFormationServiceLinkedRole
+            Effect: Allow
+            Action:
+              - iam:GetRole
+            Resource: "*"
+          - Sid: CreateLakeFormationServiceLinkedRole
+            Effect: Allow
+            Action:
+              - iam:CreateServiceLinkedRole
+            Resource:
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/lakeformation.amazonaws.com/AWSServiceRoleForLakeFormationDataAccess"
+            Condition:
+              StringEquals:
+                iam:AWSServiceName:
+                  lakeformation.amazonaws.com
 
   AthenaUserPolicy:
     Type: AWS::IAM::ManagedPolicy
@@ -245,4 +320,20 @@ Resources:
               - iam:ListRoles
               - iam:GetRole
               - iam:GetUser
+            Resource: "*"
+
+          - Sid: LakeFormationAccess
+            Effect: Allow
+            Action:
+              - lakeformation:GetDataAccess
+              - lakeformation:ListPermissions
+              - lakeformation:GetDataLakeSettings
+              - lakeformation:GetDataLakePrincipal
+              - lakeformation:ListResources
+              - lakeformation:DescribeResource
+              - lakeformation:GetLFTag
+              - lakeformation:ListLFTags
+              - lakeformation:GetResourceLFTags
+              - lakeformation:SearchTablesByLFTags
+              - lakeformation:SearchDatabasesByLFTags
             Resource: "*"
