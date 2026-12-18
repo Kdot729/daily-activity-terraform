@@ -3,9 +3,10 @@ locals {
 }
 
 resource "aws_ssoadmin_permission_set" "athena_console" {
-  provider         = aws.administrator
-  name             = "AthenaConsoleQueryAccess"
-  description      = "Read-only access to query data using Athena."
+  provider = aws.administrator
+
+  name             = var.athena_console_permission_set_name
+  description      = "Allows Athena query execution and discovery of associated S3, Glue, Lake Formation, and IAM resources."
   instance_arn     = var.target_sso_instance_arn
   session_duration = "PT1H"
 }
@@ -19,7 +20,7 @@ resource "aws_ssoadmin_managed_policy_attachment" "athena_billing_readonly" {
   managed_policy_arn = "arn:aws:iam::aws:policy/AWSBillingReadOnlyAccess"
 }
 
-resource "aws_ssoadmin_customer_managed_policy_attachment" "athena_user" {
+resource "aws_ssoadmin_customer_managed_policy_attachment" "athena_console" {
   provider = aws.administrator
 
   instance_arn       = var.target_sso_instance_arn
@@ -44,6 +45,7 @@ resource "aws_ssoadmin_account_assignment" "athena_user" {
   target_type = "AWS_ACCOUNT"
 
   depends_on = [
-    aws_ssoadmin_customer_managed_policy_attachment.athena_user
+    aws_ssoadmin_customer_managed_policy_attachment.athena_console,
+    aws_ssoadmin_managed_policy_attachment.athena_billing_readonly
   ]
 }

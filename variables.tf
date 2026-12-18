@@ -62,3 +62,8 @@ variable "organization_role_name" {
   description = "Name of the IAM role used to perform operations within the AWS Organization."
   type        = string
 }
+
+variable "athena_console_permission_set_name" {
+  description = "Name of the IAM Identity Center permission set for read-only Athena query access."
+  type        = string
+}
