@@ -151,7 +151,7 @@ Resources:
       ManagedPolicyName: !Ref AthenaManagedPolicyName
       Path: !Sub "/${AthenaDirectory}/"
 
-      Description: "Allows users to query Athena and browse associated S3 and Glue resources."
+      Description: "Allows Athena query execution and discovery of associated S3, Glue, Lake Formation, and IAM resources."
 
       PolicyDocument:
         Version: "2012-10-17"
@@ -228,7 +228,7 @@ Resources:
               - !Sub "arn:${AWS::Partition}:s3:::${AthenaResultsBucketName}"
               - !Sub "arn:${AWS::Partition}:s3:::${DataBucketName}"
 
-          - Sid: ManageObjects
+          - Sid: ManageAthenaResults
             Effect: Allow
             Action:
               - s3:GetObject
@@ -237,4 +237,12 @@ Resources:
               - s3:ListMultipartUploadParts
             Resource:
               - !Sub "arn:${AWS::Partition}:s3:::${AthenaResultsBucketName}/*"
-              - !Sub "arn:${AWS::Partition}:s3:::${DataBucketName}/*"
+
+          - Sid: IAMPrincipalDiscovery
+            Effect: Allow
+            Action:
+              - iam:ListUsers
+              - iam:ListRoles
+              - iam:GetRole
+              - iam:GetUser
+            Resource: "*"
