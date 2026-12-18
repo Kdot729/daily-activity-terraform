@@ -1,10 +1,11 @@
-
 resource "aws_glue_catalog_database" "daily_activity" {
   provider    = aws.target
   name        = local.glue_database_name
   description = "Data catalog for normalized activities"
 
-  depends_on = [local.target_account_dependency]
+  depends_on = [
+    local.target_account_dependency
+  ]
 }
 
 resource "aws_glue_catalog_table" "daily_activity" {
@@ -56,6 +57,7 @@ resource "aws_glue_catalog_table" "daily_activity" {
 
   depends_on = [
     aws_s3_object.daily_activity,
+    aws_lakeformation_resource.daily_activity,
     local.target_account_dependency
   ]
 }
