@@ -1,5 +1,6 @@
 locals {
-  athena_user_arn = one(data.aws_iam_roles.athena_console.arns)
+  athena_user_arn                        = one(data.aws_iam_roles.athena_console.arns)
+  activity_timestamps_view_catalog_table = aws_glue_catalog_table.activity_timestamps_view
 }
 
 resource "aws_lakeformation_data_lake_settings" "target" {
@@ -29,7 +30,7 @@ resource "aws_lakeformation_permissions" "athena_database" {
   permissions = ["DESCRIBE"]
 
   database {
-    name = aws_glue_catalog_database.daily_activity.name
+    name = local.daily_activity_catalog_database_name
   }
 }
 
@@ -40,50 +41,9 @@ resource "aws_lakeformation_permissions" "athena_table" {
   permissions = ["DESCRIBE", "SELECT"]
 
   table {
-    database_name = aws_glue_catalog_database.daily_activity.name
-    name          = aws_glue_catalog_table.daily_activity.name
+    database_name = local.daily_activity_catalog_database_name
+    name          = local.daily_activity_catalog_table_name
   }
-}
-
-resource "aws_lakeformation_permissions" "view_definer_select" {
-  provider = aws.target
-
-  principal   = "arn:aws:iam::${var.target_account_id}:role/${var.athena_execution_role_name}"
-  permissions = ["SELECT", "DESCRIBE"]
-
-  permissions_with_grant_option = ["SELECT"]
-
-  table {
-    database_name = aws_glue_catalog_database.daily_activity.name
-    name          = aws_glue_catalog_table.daily_activity.name
-    catalog_id    = var.target_account_id
-  }
-
-  depends_on = [
-    aws_glue_catalog_table.daily_activity,
-    aws_lakeformation_resource.daily_activity
-  ]
-}
-
-resource "aws_lakeformation_permissions" "view_definer_database" {
-  provider = aws.target
-
-  principal = "arn:aws:iam::${var.target_account_id}:role/${var.athena_execution_role_name}"
-
-  permissions = [
-    "DESCRIBE",
-    "CREATE_TABLE"
-  ]
-
-  database {
-    name       = aws_glue_catalog_database.daily_activity.name
-    catalog_id = var.target_account_id
-  }
-
-  depends_on = [
-    aws_glue_catalog_database.daily_activity,
-    aws_lakeformation_data_lake_settings.target
-  ]
 }
 
 resource "aws_lakeformation_permissions" "athena_view" {
@@ -97,14 +57,55 @@ resource "aws_lakeformation_permissions" "athena_view" {
   ]
 
   table {
-    database_name = aws_glue_catalog_database.daily_activity.name
-    name          = aws_glue_catalog_table.activity_timestamps_view.name
+    database_name = local.daily_activity_catalog_database_name
+    name          = local.activity_timestamps_view_catalog_table.name
     catalog_id    = var.target_account_id
   }
 
   depends_on = [
-    aws_glue_catalog_table.activity_timestamps_view,
-    aws_lakeformation_permissions.view_definer_select,
-    aws_lakeformation_permissions.view_definer_database
+    local.activity_timestamps_view_catalog_table,
+    local.lakeformation_view_definer_select_permissions,
+    local.lakeformation_view_definer_database
+  ]
+}
+
+resource "aws_lakeformation_permissions" "view_definer_select" {
+  provider = aws.target
+
+  principal   = local.athena_execution
+  permissions = ["SELECT", "DESCRIBE"]
+
+  permissions_with_grant_option = ["SELECT"]
+
+  table {
+    database_name = local.daily_activity_catalog_database_name
+    name          = local.daily_activity_catalog_table_name
+    catalog_id    = var.target_account_id
+  }
+
+  depends_on = [
+    local.daily_activity_catalog_database,
+    aws_lakeformation_resource.daily_activity
+  ]
+}
+
+resource "aws_lakeformation_permissions" "view_definer_database" {
+  provider = aws.target
+
+  principal = local.athena_execution
+
+  permissions = [
+    "DESCRIBE",
+    "CREATE_TABLE"
+  ]
+
+  database {
+    name       = local.daily_activity_catalog_database_name
+    catalog_id = var.target_account_id
+  }
+
+  depends_on = [
+    local.daily_activity_catalog_database,
+    aws_lakeformation_data_lake_settings.target
   ]
 }

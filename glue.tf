@@ -1,5 +1,5 @@
 locals {
-  activity_timestamps_view_sql = <<-SQL
+  activity_timestamps_view_sql   = <<-SQL
     SELECT
         activity,
         CAST(date_parse("date", '%Y-%m-%d') AS DATE) AS activity_date,
@@ -11,10 +11,11 @@ locals {
             CONCAT("date", ' ', end_time),
             '%Y-%m-%d %H:%i'
         ) AS end_dt
-    FROM "${aws_glue_catalog_database.daily_activity.name}"."${aws_glue_catalog_table.daily_activity.name}"
+    FROM "${local.daily_activity_catalog_database_name}"."${local.daily_activity_catalog_table_name}"
     WHERE start_time <> ''
       AND end_time <> ''
   SQL
+  daily_activity_view_connection = aws_glue_connection.daily_activity_view_validation
 }
 
 resource "aws_glue_catalog_database" "daily_activity" {
@@ -30,7 +31,7 @@ resource "aws_glue_catalog_database" "daily_activity" {
 resource "aws_glue_catalog_table" "daily_activity" {
   provider      = aws.target
   name          = local.glue_table_name
-  database_name = aws_glue_catalog_database.daily_activity.name
+  database_name = local.daily_activity_catalog_database_name
   table_type    = "EXTERNAL_TABLE"
 
   parameters = {
@@ -76,7 +77,7 @@ resource "aws_glue_catalog_table" "daily_activity" {
 
   depends_on = [
     aws_s3_object.daily_activity,
-    aws_lakeformation_resource.daily_activity,
+    local.daily_activity_lakeformation,
     local.target_account_dependency
   ]
 }
@@ -96,19 +97,19 @@ resource "aws_glue_catalog_table" "activity_timestamps_view" {
   provider = aws.target
 
   name          = "activity_timestamps_view"
-  database_name = aws_glue_catalog_database.daily_activity.name
+  database_name = local.daily_activity_catalog_database_name
 
   table_type = "VIRTUAL_VIEW"
 
   view_definition {
-    definer = "arn:aws:iam::${var.target_account_id}:role/${var.athena_execution_role_name}"
+    definer = local.athena_execution
 
     is_protected = true
 
     representations {
       dialect               = "ATHENA"
       dialect_version       = "3"
-      validation_connection = aws_glue_connection.daily_activity_view_validation.name
+      validation_connection = local.daily_activity_view_connection.name
 
       view_original_text = local.activity_timestamps_view_sql
 
@@ -116,9 +117,9 @@ resource "aws_glue_catalog_table" "activity_timestamps_view" {
   }
 
   depends_on = [
-    aws_glue_catalog_table.daily_activity,
-    aws_glue_connection.daily_activity_view_validation,
-    aws_lakeformation_permissions.view_definer_select,
-    aws_lakeformation_permissions.view_definer_database
+    local.daily_activity_catalog_table,
+    local.daily_activity_view_connection,
+    local.lakeformation_view_definer_select_permissions,
+    local.lakeformation_view_definer_database
   ]
 }
