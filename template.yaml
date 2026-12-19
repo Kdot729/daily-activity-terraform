@@ -184,6 +184,7 @@ Resources:
               - lakeformation:ListLFTags
               - lakeformation:GetLFTag
             Resource: "*"
+
           - Sid: ManageLakeFormationServiceLinkedRole
             Effect: Allow
             Action:
@@ -213,6 +214,7 @@ Resources:
             Action:
               - iam:GetRole
             Resource: "*"
+
           - Sid: CreateLakeFormationServiceLinkedRole
             Effect: Allow
             Action:
@@ -342,6 +344,14 @@ Resources:
               - iam:ListRoles
               - iam:GetRole
               - iam:GetUser
+              - iam:ListPolicies
+              - iam:ListAttachedRolePolicies
+              - iam:ListRolePolicies
+              - iam:GetRolePolicy
+              - iam:GetPolicy
+              - iam:GetPolicyVersion
+              - iam:ListInstanceProfilesForRole
+              - iam:ListRoleTags
             Resource: "*"
 
           - Sid: LakeFormationAccess
