@@ -1,20 +1,31 @@
 locals {
-  activity_timestamps_view_sql   = <<-SQL
+  date_column       = "date"
+  start_time_column = "start_time"
+  end_time_column   = "end_time"
+  activity_column   = "activity"
+
+  date_format = "%Y-%m-%d"
+  time_format = "%H:%i"
+
+  datetime_format = "${local.date_format} ${local.time_format}"
+
+  activity_timestamps_view_sql = <<-SQL
     SELECT
-        activity,
-        CAST(date_parse("date", '%Y-%m-%d') AS DATE) AS activity_date,
+        ${local.activity_column},
+        CAST(date_parse("${local.date_column}", '${local.date_format}') AS DATE) AS activity_date,
         date_parse(
-            CONCAT("date", ' ', start_time),
-            '%Y-%m-%d %H:%i'
+            CONCAT("${local.date_column}", ' ', ${local.start_time_column}),
+            '${local.datetime_format}'
         ) AS start_dt,
         date_parse(
-            CONCAT("date", ' ', end_time),
-            '%Y-%m-%d %H:%i'
+            CONCAT("${local.date_column}", ' ', ${local.end_time_column}),
+            '${local.datetime_format}'
         ) AS end_dt
     FROM "${local.daily_activity_catalog_database_name}"."${local.daily_activity_catalog_table_name}"
-    WHERE start_time <> ''
-      AND end_time <> ''
+    WHERE ${local.start_time_column} <> ''
+      AND ${local.end_time_column} <> ''
   SQL
+
   daily_activity_view_connection = aws_glue_connection.daily_activity_view_validation
 }
 
@@ -55,22 +66,22 @@ resource "aws_glue_catalog_table" "daily_activity" {
     }
 
     columns {
-      name = "date"
+      name = local.date_column
       type = "string"
     }
 
     columns {
-      name = "start_time"
+      name = local.start_time_column
       type = "string"
     }
 
     columns {
-      name = "end_time"
+      name = local.end_time_column
       type = "string"
     }
 
     columns {
-      name = "activity"
+      name = local.activity_column
       type = "string"
     }
   }
