@@ -44,3 +44,44 @@ resource "aws_lakeformation_permissions" "athena_table" {
     name          = aws_glue_catalog_table.daily_activity.name
   }
 }
+
+resource "aws_lakeformation_permissions" "view_definer_select" {
+  provider = aws.target
+
+  principal   = "arn:aws:iam::${var.target_account_id}:role/${var.athena_execution_role_name}"
+  permissions = ["SELECT", "DESCRIBE"]
+
+  permissions_with_grant_option = ["SELECT"]
+
+  table {
+    database_name = aws_glue_catalog_database.daily_activity.name
+    name          = aws_glue_catalog_table.daily_activity.name
+    catalog_id    = var.target_account_id
+  }
+
+  depends_on = [
+    aws_glue_catalog_table.daily_activity,
+    aws_lakeformation_resource.daily_activity
+  ]
+}
+
+resource "aws_lakeformation_permissions" "view_definer_database" {
+  provider = aws.target
+
+  principal = "arn:aws:iam::${var.target_account_id}:role/${var.athena_execution_role_name}"
+
+  permissions = [
+    "DESCRIBE",
+    "CREATE_TABLE"
+  ]
+
+  database {
+    name       = aws_glue_catalog_database.daily_activity.name
+    catalog_id = var.target_account_id
+  }
+
+  depends_on = [
+    aws_glue_catalog_database.daily_activity,
+    aws_lakeformation_data_lake_settings.target
+  ]
+}
