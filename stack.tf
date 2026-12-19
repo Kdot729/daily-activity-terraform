@@ -15,18 +15,19 @@ resource "aws_cloudformation_stack_set" "organization_role" {
   capabilities = ["CAPABILITY_NAMED_IAM"]
 
   parameters = {
-    AdministratorAccountId  = var.administrator_account_id
-    AdministratorRoleArn    = var.administrator_role_arn
-    DataBucketName          = local.data_bucket_name
-    AthenaResultsBucketName = local.athena_bucket_name
-    AthenaWorkgroupName     = local.athena_workgroup_name
-    GlueDatabaseName        = local.glue_database_name
-    GlueTableName           = local.glue_table_name
-    AthenaDirectory         = var.athena_directory
-    TerraformDirectory      = var.terraform_directory
-    AthenaManagedPolicyName = var.athena_managed_policy_name
-    OrganizationRoleName    = var.organization_role_name
-    AthenaExecutionRoleName = var.athena_execution_role_name
+    AdministratorAccountId             = var.administrator_account_id
+    AdministratorRoleArn               = var.administrator_role_arn
+    DataBucketName                     = local.data_bucket_name
+    AthenaResultsBucketName            = local.athena_bucket_name
+    AthenaWorkgroupName                = local.athena_workgroup_name
+    GlueDatabaseName                   = local.glue_database_name
+    GlueTableName                      = local.glue_table_name
+    AthenaDirectory                    = var.athena_directory
+    TerraformDirectory                 = var.terraform_directory
+    AthenaManagedPolicyName            = var.athena_managed_policy_name
+    OrganizationRoleName               = var.organization_role_name
+    AthenaExecutionRoleName            = var.athena_execution_role_name
+    AthenaViewValidationConnectionName = var.athena_view_validation_connection_name
   }
 
   auto_deployment {

@@ -55,6 +55,10 @@ Parameters:
     Type: String
     Description: IAM role used as the Athena Data Catalog view definer
 
+  AthenaViewValidationConnectionName:
+    Type: String
+    Description: Name of the Athena data source connection used to validate views
+
 Resources:
   OrganizationRole:
     Type: AWS::IAM::Role
@@ -161,11 +165,46 @@ Resources:
               - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/${GlueDatabaseName}/*"
               - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:userDefinedFunction/${GlueDatabaseName}/*"
 
+          - Sid: ManageGlueConnections
+            Effect: Allow
+            Action:
+              - glue:GetConnection
+              - glue:GetConnections
+              - glue:UpdateConnection
+              - glue:DeleteConnection
+              - glue:TagResource
+              - glue:UntagResource
+              - glue:GetTags
+              - glue:DescribeConnectionType
+              - glue:CreateConnection
+            Resource:
+              - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog"
+              - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:connection/${AthenaViewValidationConnectionName}"
+
           - Sid: DiscoverAthenaWorkgroups
             Effect: Allow
             Action:
               - athena:ListWorkGroups
             Resource: "*"
+
+          - Sid: PassDataCatalogViewDefinerRole
+            Effect: Allow
+            Action:
+              - iam:PassRole
+            Resource:
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${AthenaExecutionRoleName}"
+            Condition:
+              StringEquals:
+                iam:PassedToService:
+                  - glue.amazonaws.com
+                  - lakeformation.amazonaws.com
+
+          - Sid: PassAthenaViewValidationConnection
+            Effect: Allow
+            Action:
+              - glue:PassConnection
+            Resource:
+              - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:connection/${AthenaViewValidationConnectionName}"
 
           - Sid: ManageLakeFormationPermissions
             Effect: Allow
@@ -243,6 +282,73 @@ Resources:
                 - lakeformation.amazonaws.com
             Action:
               - sts:AssumeRole
+
+  AthenaExecutionRolePolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: athena-view-definer-permissions
+      Roles:
+        - !Ref AthenaExecutionRole
+
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+
+          - Sid: PassAthenaViewValidationConnection
+            Effect: Allow
+            Action:
+              - glue:PassConnection
+            Resource:
+              - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:connection/${AthenaViewValidationConnectionName}"
+
+          - Sid: AthenaViewDefinerGluePermissions
+            Effect: Allow
+            Action:
+              - glue:GetDatabase
+              - glue:GetDatabases
+              - glue:CreateTable
+              - glue:GetTable
+              - glue:GetTables
+              - glue:BatchGetPartition
+              - glue:GetPartitions
+              - glue:GetPartition
+              - glue:GetTableVersion
+              - glue:GetTableVersions
+              - lakeformation:GetDataAccess
+            Resource: "*"
+
+          - Sid: AthenaViewDefinerS3DataAccess
+            Effect: Allow
+            Action:
+              - s3:GetObject
+              - s3:ListBucket
+              - s3:GetBucketLocation
+            Resource:
+              - !Sub "arn:${AWS::Partition}:s3:::${DataBucketName}"
+              - !Sub "arn:${AWS::Partition}:s3:::${DataBucketName}/*"
+
+          - Sid: ManageAthenaQueryResults
+            Effect: Allow
+            Action:
+              - s3:GetBucketLocation
+              - s3:ListBucket
+              - s3:PutObject
+              - s3:GetObject
+              - s3:AbortMultipartUpload
+            Resource:
+              - !Sub "arn:${AWS::Partition}:s3:::${AthenaResultsBucketName}"
+              - !Sub "arn:${AWS::Partition}:s3:::${AthenaResultsBucketName}/*"
+
+          - Sid: AthenaViewDefinerExecution
+            Effect: Allow
+            Action:
+              - athena:StartQueryExecution
+              - athena:GetQueryExecution
+              - athena:GetQueryResults
+              - athena:GetWorkGroup
+              - athena:StopQueryExecution
+            Resource:
+              - !Sub "arn:${AWS::Partition}:athena:${AWS::Region}:${AWS::AccountId}:workgroup/${AthenaWorkgroupName}"
 
   AthenaUserPolicy:
     Type: AWS::IAM::ManagedPolicy
@@ -369,3 +475,11 @@ Resources:
               - lakeformation:SearchTablesByLFTags
               - lakeformation:SearchDatabasesByLFTags
             Resource: "*"
+          - Sid: ReadGlueConnections
+            Effect: Allow
+            Action:
+              - glue:GetConnection
+              - glue:GetConnections
+            Resource:
+              - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog"
+              - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:connection/${AthenaViewValidationConnectionName}"

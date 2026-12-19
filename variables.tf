@@ -72,3 +72,8 @@ variable "athena_execution_role_name" {
   description = "IAM role used as the Athena Data Catalog view definer."
   type        = string
 }
+
+variable "athena_view_validation_connection_name" {
+  description = "Name of the Athena data source connection used to validate views."
+  type        = string
+}
