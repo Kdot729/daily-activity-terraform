@@ -85,3 +85,26 @@ resource "aws_lakeformation_permissions" "view_definer_database" {
     aws_lakeformation_data_lake_settings.target
   ]
 }
+
+resource "aws_lakeformation_permissions" "athena_view" {
+  provider = aws.target
+
+  principal = local.athena_user_arn
+
+  permissions = [
+    "DESCRIBE",
+    "SELECT"
+  ]
+
+  table {
+    database_name = aws_glue_catalog_database.daily_activity.name
+    name          = aws_glue_catalog_table.activity_timestamps_view.name
+    catalog_id    = var.target_account_id
+  }
+
+  depends_on = [
+    aws_glue_catalog_table.activity_timestamps_view,
+    aws_lakeformation_permissions.view_definer_select,
+    aws_lakeformation_permissions.view_definer_database
+  ]
+}
