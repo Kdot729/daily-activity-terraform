@@ -77,3 +77,8 @@ variable "athena_view_validation_connection_name" {
   description = "Name of the Athena data source connection used to validate views."
   type        = string
 }
+
+variable "lakeformation_data_access_role_name" {
+  description = "Name of the IAM role used by Lake Formation to access registered data locations."
+  type        = string
+}

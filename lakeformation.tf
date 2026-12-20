@@ -20,7 +20,8 @@ resource "aws_lakeformation_resource" "daily_activity" {
   provider = aws.target
 
   arn                     = aws_s3_bucket.daily_activity.arn
-  use_service_linked_role = true
+  role_arn                = data.aws_iam_role.lakeformation_data_access.arn
+  use_service_linked_role = false
 }
 
 resource "aws_lakeformation_permissions" "athena_database" {

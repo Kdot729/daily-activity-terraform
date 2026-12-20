@@ -28,6 +28,7 @@ resource "aws_cloudformation_stack_set" "organization_role" {
     OrganizationRoleName               = var.organization_role_name
     AthenaExecutionRoleName            = var.athena_execution_role_name
     AthenaViewValidationConnectionName = var.athena_view_validation_connection_name
+    LakeformationDataAccessRoleName    = var.lakeformation_data_access_role_name
   }
 
   auto_deployment {

@@ -11,3 +11,9 @@ data "aws_iam_roles" "athena_console" {
     aws_ssoadmin_account_assignment.athena_user
   ]
 }
+
+data "aws_iam_role" "lakeformation_data_access" {
+  provider = aws.target
+
+  name = var.lakeformation_data_access_role_name
+}

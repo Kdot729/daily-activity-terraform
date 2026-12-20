@@ -59,6 +59,10 @@ Parameters:
     Type: String
     Description: Name of the Athena data source connection used to validate views
 
+  LakeformationDataAccessRoleName:
+    Type: String
+    Description: Name of the IAM role used by Lake Formation to access registered data locations
+
 Resources:
   OrganizationRole:
     Type: AWS::IAM::Role
@@ -232,37 +236,75 @@ Resources:
               - lakeformation:PutDataLakeSettings
             Resource: "*"
 
-          - Sid: CreateLakeFormationServiceLinkedRole
-            Effect: Allow
-            Action:
-              - iam:CreateServiceLinkedRole
-            Resource:
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/lakeformation.amazonaws.com/AWSServiceRoleForLakeFormationDataAccess"
-            Condition:
-              StringEquals:
-                iam:AWSServiceName:
-                  lakeformation.amazonaws.com
-
-          - Sid: ManageLakeFormationServiceLinkedRolePolicy
-            Effect: Allow
-            Action:
-              - iam:PutRolePolicy
-            Resource:
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/lakeformation.amazonaws.com/AWSServiceRoleForLakeFormationDataAccess"
-
-          - Sid: ReadLakeFormationIAMRoles
+          - Sid: ListIAMRoles
             Effect: Allow
             Action:
               - iam:ListRoles
             Resource: "*"
 
-          - Sid: ReadLakeFormationServiceLinkedRole
+          - Sid: ReadLakeFormationDataAccessRole
             Effect: Allow
             Action:
               - iam:GetRole
-              - iam:GetRolePolicy
             Resource:
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/lakeformation.amazonaws.com/AWSServiceRoleForLakeFormationDataAccess"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${LakeformationDataAccessRoleName}"
+
+          - Sid: PassLakeFormationDataAccessRole
+            Effect: Allow
+            Action:
+              - iam:PassRole
+            Resource:
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${LakeformationDataAccessRoleName}"
+            Condition:
+              StringEquals:
+                iam:PassedToService:
+                  - lakeformation.amazonaws.com
+
+  LakeFormationDataAccessRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Ref LakeformationDataAccessRoleName
+      Path: /
+      Description: "Custom IAM role for Lake Formation access to the daily activity S3 bucket"
+
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: LakeFormationAssumeRole
+            Effect: Allow
+            Principal:
+              Service:
+                - lakeformation.amazonaws.com
+            Action:
+              - sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub "arn:${AWS::Partition}:lakeformation:${AWS::Region}:${AWS::AccountId}:*"
+
+      Policies:
+        - PolicyName: LakeFormationDailyActivityS3Access
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+
+              - Sid: ListDailyActivityBucket
+                Effect: Allow
+                Action:
+                  - s3:ListBucket
+                  - s3:GetBucketLocation
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:s3:::${DataBucketName}"
+
+              - Sid: AccessDailyActivityObjects
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:DeleteObject
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:s3:::${DataBucketName}/*"
 
   AthenaExecutionRole:
     Type: AWS::IAM::Role
