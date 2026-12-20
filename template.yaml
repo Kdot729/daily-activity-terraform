@@ -206,52 +206,30 @@ Resources:
             Resource:
               - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:connection/${AthenaViewValidationConnectionName}"
 
-          - Sid: ManageLakeFormationPermissions
+          - Sid: ManageLakeFormationResources
             Effect: Allow
             Action:
               - lakeformation:RegisterResource
               - lakeformation:DeregisterResource
               - lakeformation:DescribeResource
+              - lakeformation:ListResources
+            Resource: "*"
+
+          - Sid: ManageLakeFormationPermissions
+            Effect: Allow
+            Action:
               - lakeformation:GrantPermissions
               - lakeformation:BatchGrantPermissions
               - lakeformation:RevokePermissions
               - lakeformation:BatchRevokePermissions
               - lakeformation:ListPermissions
+            Resource: "*"
+
+          - Sid: ManageLakeFormationDataLakeSettings
+            Effect: Allow
+            Action:
               - lakeformation:GetDataLakeSettings
               - lakeformation:PutDataLakeSettings
-              - lakeformation:GetResourceLFTags
-              - lakeformation:ListLFTags
-              - lakeformation:GetLFTag
-            Resource: "*"
-
-          - Sid: ManageLakeFormationServiceLinkedRole
-            Effect: Allow
-            Action:
-              - iam:CreateServiceLinkedRole
-              - iam:DeleteServiceLinkedRole
-              - iam:GetRole
-              - iam:GetRolePolicy
-              - iam:ListRolePolicies
-              - iam:ListAttachedRolePolicies
-              - iam:ListInstanceProfilesForRole
-              - iam:PutRolePolicy
-              - iam:GetPolicy
-              - iam:GetPolicyVersion
-              - iam:ListPolicyVersions
-              - iam:AttachRolePolicy
-              - iam:DetachRolePolicy
-              - iam:DeleteRolePolicy
-              - iam:ListRoles
-              - iam:ListRoleTags
-              - iam:TagRole
-              - iam:UntagRole
-              - iam:UpdateAssumeRolePolicy
-
-            Resource: "*"
-          - Sid: ReadLakeFormationServiceLinkedRole
-            Effect: Allow
-            Action:
-              - iam:GetRole
             Resource: "*"
 
           - Sid: CreateLakeFormationServiceLinkedRole
@@ -264,6 +242,27 @@ Resources:
               StringEquals:
                 iam:AWSServiceName:
                   lakeformation.amazonaws.com
+
+          - Sid: ManageLakeFormationServiceLinkedRolePolicy
+            Effect: Allow
+            Action:
+              - iam:PutRolePolicy
+            Resource:
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/lakeformation.amazonaws.com/AWSServiceRoleForLakeFormationDataAccess"
+
+          - Sid: ReadLakeFormationIAMRoles
+            Effect: Allow
+            Action:
+              - iam:ListRoles
+            Resource: "*"
+
+          - Sid: ReadLakeFormationServiceLinkedRole
+            Effect: Allow
+            Action:
+              - iam:GetRole
+              - iam:GetRolePolicy
+            Resource:
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/lakeformation.amazonaws.com/AWSServiceRoleForLakeFormationDataAccess"
 
   AthenaExecutionRole:
     Type: AWS::IAM::Role
