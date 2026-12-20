@@ -274,13 +274,27 @@ Resources:
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
-          - Effect: Allow
+
+          - Sid: GlueAssumeRole
+            Effect: Allow
             Principal:
               Service:
                 - glue.amazonaws.com
+            Action:
+              - sts:AssumeRole
+
+          - Sid: LakeFormationAssumeRole
+            Effect: Allow
+            Principal:
+              Service:
                 - lakeformation.amazonaws.com
             Action:
               - sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub "arn:${AWS::Partition}:lakeformation:${AWS::Region}:${AWS::AccountId}:*"
 
   AthenaExecutionRolePolicy:
     Type: AWS::IAM::Policy
